@@ -1,10 +1,12 @@
+# This script removes outer quotes and normalizes newlines to produce a clean UTF-8 CSV.
+
 # clean_telco_csv.py
 from pathlib import Path
 
 src = Path("/Users/pawanpaudel/Desktop/DProject/Data Analytics/Telco.csv")
 dst = Path("/Users/pawanpaudel/Desktop/DProject/Data Analytics/Telco_clean_utf8.csv")
 
-# Read and drop BOM automatically
+# Read and drop BOM automatically (handles 'utf-8-sig' so you don't get stray characters)
 text = src.read_text(encoding="utf-8-sig")
 
 # Normalize newlines to \n

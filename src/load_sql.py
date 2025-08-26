@@ -1,21 +1,20 @@
-
+# Telco Churn — MySQL Loader
 
 import os
 import pandas as pd
 from sqlalchemy import create_engine, text
 
-# ========= CONFIG =========
-# Example: mysql+pymysql://USER:PASSWORD@HOST:PORT/DB
+# CONFIG
 MYSQL_USER = "root"
 MYSQL_PASS = os.getenv("MYSQL_PASS")
 MYSQL_HOST = "127.0.0.1"
 MYSQL_PORT = 3306
 DB_NAME    = "telco"
 
-EXCEL_PATH = "Telco.xlsx"  # update path if needed
+EXCEL_PATH = "Telco.xlsx"
 SHEET_NAME = "Telco"
 
-# ========= CONNECT =========
+#CONNECT
 engine = create_engine(f"mysql+pymysql://{MYSQL_USER}:{MYSQL_PASS}@{MYSQL_HOST}:{MYSQL_PORT}/mysql", future=True)
 
 # Create database if not exists
@@ -26,7 +25,7 @@ with engine.connect() as conn:
 # Reconnect to the new DB
 engine = create_engine(f"mysql+pymysql://{MYSQL_USER}:{MYSQL_PASS}@{MYSQL_HOST}:{MYSQL_PORT}/{DB_NAME}", future=True)
 
-# ========= CREATE TABLE (DDL) =========
+#CREATE TABLE
 create_table_sql = """
 DROP TABLE IF EXISTS telco_churn;
 CREATE TABLE telco_churn (
@@ -70,8 +69,7 @@ with engine.connect() as conn:
             conn.execute(text(s))
     conn.commit()
 
-# ========= READ & CLEAN EXCEL =========
-# Your file uses a sheet that stores all CSV in one column; handle both cases robustly.
+# READ & CLEAN EXCEL
 xls = pd.ExcelFile(EXCEL_PATH)
 if SHEET_NAME in xls.sheet_names:
     raw = pd.read_excel(EXCEL_PATH, sheet_name=SHEET_NAME, header=None)
@@ -82,7 +80,6 @@ if SHEET_NAME in xls.sheet_names:
         data.columns = header
         df = data
     else:
-        # Normal case
         df = pd.read_excel(EXCEL_PATH, sheet_name=SHEET_NAME)
 else:
     # Fallback: first sheet
@@ -113,10 +110,10 @@ df['MonthlyCharges'] = pd.to_numeric(df['MonthlyCharges'], errors='coerce')
 # Blank TotalCharges → NaN → stays NULL in SQL
 df['TotalCharges'] = pd.to_numeric(df['TotalCharges'].replace('', pd.NA), errors='coerce')
 
-# Optional: dedupe by customerID (keep last)
+#dedupe by customerID (keep last)
 df = df.drop_duplicates(subset=['customerID'], keep='last')
 
-# ========= INSERT =========
+# INSERT
 # Use to_sql to a temp table, then insert into ENUM table for strict typing
 with engine.begin() as conn:
     tmp_table = "telco_churn_tmp"
